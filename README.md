@@ -22,6 +22,23 @@ A simple Android app for Granny in Longridge, Lancashire. It has big text, big b
 4. **Add her diary.** Make a Google Calendar (for example "Granny's groups") and add the u3a walking, card making, WI meeting and other dates, including repeats like "2nd Tuesday". In Google Calendar's settings, copy the **Secret address in iCal format** and paste it into Family settings. You can update the calendar from your own phone, and her app picks up the changes.
 5. Open **Buses** once, allow location, and check the stop. Tap a different 🚏 if her usual stop isn't the nearest one.
 
+## Overnight updates
+
+Every change merged to `main` builds a new version and publishes it as a GitHub Release (`v<number>`, with `granny.apk` attached). Each night at around 2:30am, on Wi-Fi, her phone:
+
+1. refreshes the saved diary and bus stop list,
+2. checks the latest Release, and if it's newer, downloads it and installs it.
+
+What to expect on her phone:
+
+- **The first install** is by hand, from the APK. Then, in Family settings, tap **Allow this app to install its updates** and switch it on.
+- **On Android 12 or newer,** later updates should install without her doing anything. (Android lets an app update itself silently once it's the app that installed itself, so the very first overnight update may still ask.)
+- **If Android asks for permission,** a notification appears: "A new version of the app is ready. Tap here, then tap Update." She (or you) taps it in the morning.
+- **The repo is private,** so the phone needs a read-only token to see the Releases. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repo only, with Contents set to read-only, and paste it into Family settings. Alternatively, make the repo public and leave the token blank.
+- **"Check for updates now"** in Family settings runs the check straight away. It also shows the result of the last night's check.
+
+All builds are signed with the same key (`app/granny-signing.jks`), because Android only accepts an update signed like the installed app. If you installed a build from before this was added, uninstall it once and install a new one.
+
 ## Where the data comes from
 
 - **Live bus positions:** the Bus Open Data Service SIRI-VM feed, refreshed every 15 seconds. Each bus glides to its new position so the movement looks continuous.

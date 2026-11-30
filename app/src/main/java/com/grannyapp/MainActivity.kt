@@ -27,6 +27,7 @@ import com.grannyapp.family.FamilyScreen
 import com.grannyapp.photos.PhotoBookScreen
 import com.grannyapp.settings.SettingsScreen
 import com.grannyapp.ui.GrannyTheme
+import com.grannyapp.update.NightlyWorker
 import com.grannyapp.walks.WalksScreen
 
 enum class Screen { Home, Bus, WhatsOn, Family, Walks, Photos, Settings }
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         OsmSetup.init(this)
         ReminderWorker.schedule(this)
+        NightlyWorker.schedule(this)
         openRequest.value = intent?.getStringExtra(EXTRA_OPEN)
         setContent {
             GrannyTheme { App(openRequest) }

@@ -87,23 +87,39 @@ object StopRepository {
 
     suspend fun load(ctx: Context): List<BusStop> = withContext(Dispatchers.IO) {
         memory?.let { return@withContext it }
-        val cache = File(ctx.filesDir, "stops.tsv")
+        val cache = cacheFile(ctx)
         val fresh = cache.exists() && System.currentTimeMillis() - cache.lastModified() < MAX_AGE_MS
         val stops = if (fresh) {
             readCache(cache)
         } else {
             try {
-                val downloaded = Net.get(LANCASHIRE_CSV) { input ->
-                    NaptanCsv.parse(input.bufferedReader().lineSequence()) { Geo.distanceMetres(it, Geo.LONGRIDGE) < RADIUS_M }
-                }
-                writeCache(cache, downloaded)
-                downloaded
+                download(cache)
             } catch (e: Exception) {
                 if (cache.exists()) readCache(cache) else throw e
             }
         }
         memory = stops
         stops
+    }
+
+    /** Used overnight: fetch a fresh copy if the saved one is older than [days]. */
+    suspend fun refreshIfOlderThan(ctx: Context, days: Int) = withContext(Dispatchers.IO) {
+        val cache = cacheFile(ctx)
+        val ageMs = System.currentTimeMillis() - cache.lastModified()
+        if (!cache.exists() || ageMs > days * 24L * 60 * 60 * 1000) {
+            memory = download(cache)
+        }
+    }
+
+    private fun cacheFile(ctx: Context) = File(ctx.filesDir, "stops.tsv")
+
+    private fun download(cache: File): List<BusStop> {
+        val downloaded = Net.get(LANCASHIRE_CSV) { input ->
+            NaptanCsv.parse(input.bufferedReader().lineSequence()) { Geo.distanceMetres(it, Geo.LONGRIDGE) < RADIUS_M }
+        }
+        if (downloaded.isEmpty()) throw IOException("No bus stops in the download")
+        writeCache(cache, downloaded)
+        return downloaded
     }
 
     private fun writeCache(file: File, stops: List<BusStop>) {

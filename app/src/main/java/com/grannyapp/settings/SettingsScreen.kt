@@ -1,6 +1,13 @@
 package com.grannyapp.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import com.grannyapp.safeStart
+import com.grannyapp.update.Updater
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +39,10 @@ fun SettingsScreen(onBack: () -> Unit) {
     val contacts = remember { mutableStateListOf<FamilyContact>().apply { addAll(prefs.contacts) } }
     var calendar by remember { mutableStateOf(prefs.calendarUrl) }
     var apiKey by remember { mutableStateOf(prefs.bodsApiKeyOverride) }
+    var updateToken by remember { mutableStateOf(prefs.updateToken) }
+    var updateNote by remember { mutableStateOf(prefs.lastUpdateNote) }
+    var checking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     ScreenFrame("Family settings", "⚙️", onBack) {
         Text("Family to call", style = MaterialTheme.typography.headlineSmall)
@@ -95,7 +106,43 @@ fun SettingsScreen(onBack: () -> Unit) {
             }) { Text("Forget her chosen bus stop", style = MaterialTheme.typography.labelLarge) }
         }
 
+        Text("App updates", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "This is version ${BuildConfig.VERSION_NAME}. Each night around 2:30am, on Wi-Fi, the phone refreshes " +
+                "the diary and bus stops and installs any new version published on GitHub.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (!ctx.packageManager.canRequestPackageInstalls()) {
+            OutlinedButton(onClick = {
+                ctx.safeStart(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+                )
+            }) { Text("Allow this app to install its updates", style = MaterialTheme.typography.labelLarge) }
+        }
+        Text(
+            "If the GitHub repo is private, paste a read-only token (fine-grained, this repo only, Contents: read).",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedTextField(
+            value = updateToken,
+            onValueChange = { updateToken = it },
+            label = { Text("GitHub update token (optional)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedButton(enabled = !checking, onClick = {
+            prefs.updateToken = updateToken
+            checking = true
+            scope.launch {
+                Updater.checkAndInstall(ctx)
+                updateNote = prefs.lastUpdateNote
+                checking = false
+            }
+        }) { Text(if (checking) "Checking…" else "Check for updates now", style = MaterialTheme.typography.labelLarge) }
+        if (updateNote.isNotBlank()) Text("Last check: $updateNote", style = MaterialTheme.typography.bodyMedium)
+
         BigButton("💾 Save") {
+            prefs.updateToken = updateToken
             prefs.contacts = contacts.filter { it.phone.isNotBlank() }.map { it.copy(name = it.name.trim().ifBlank { it.phone.trim() }, phone = it.phone.trim()) }
             prefs.calendarUrl = calendar
             prefs.bodsApiKeyOverride = apiKey

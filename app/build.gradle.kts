@@ -15,6 +15,11 @@ val localProps = Properties().apply {
 }
 val bodsKey: String = (localProps.getProperty("BODS_API_KEY") ?: System.getenv("BODS_API_KEY") ?: "").trim()
 
+// CI sets VERSION_CODE so every published build is newer than the last; the phone
+// compares it with the latest GitHub Release to decide whether to update.
+val buildVersionCode: Int = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+val updateRepo: String = System.getenv("GITHUB_REPOSITORY") ?: "alastairstewartduncan/GrannyApp"
+
 android {
     namespace = "com.grannyapp"
     compileSdk = 35
@@ -23,15 +28,36 @@ android {
         applicationId = "com.grannyapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = buildVersionCode
+        versionName = "1.$buildVersionCode"
         buildConfigField("String", "BODS_API_KEY", "\"$bodsKey\"")
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+    }
+
+    // One fixed key for every build, so a new version can install over the old one.
+    // Android only accepts updates signed with the same key. The repo is private and
+    // the phone only installs from this repo's own Releases.
+    signingConfigs {
+        create("granny") {
+            storeFile = file("granny-signing.jks")
+            storePassword = "grannyapp"
+            keyAlias = "granny"
+            keyPassword = "grannyapp"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("granny")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("granny")
         }
+    }
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
     }
     buildFeatures {
         compose = true

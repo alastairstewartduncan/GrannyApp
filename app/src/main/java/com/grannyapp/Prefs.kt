@@ -30,6 +30,16 @@ class Prefs(context: Context) {
         get() = sp.getString("last_reminder", null)
         set(value) = sp.edit().putString("last_reminder", value).apply()
 
+    /** Optional GitHub token (read-only) so the phone can fetch updates from a private repo. */
+    var updateToken: String
+        get() = sp.getString("update_token", "") ?: ""
+        set(value) = sp.edit().putString("update_token", value.trim()).apply()
+
+    /** A short note for family about the last overnight check, shown in Family settings. */
+    var lastUpdateNote: String
+        get() = sp.getString("update_note", "") ?: ""
+        set(value) = sp.edit().putString("update_note", value).apply()
+
     var askedForNotifications: Boolean
         get() = sp.getBoolean("asked_notifications", false)
         set(value) = sp.edit().putBoolean("asked_notifications", value).apply()
