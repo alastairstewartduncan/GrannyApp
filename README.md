@@ -2,13 +2,16 @@
 
 A simple Android app for Granny in Longridge, Lancashire. It has big text, big buttons, and one tap to everything.
 
+The home screen opens with **Today**: the Longridge weather, what's on today with a "leave by" time (plus a warning if that's before 9:30am, when her bus pass isn't free yet), the lawn verdict, and this month's garden job.
+
 | Home button | What it does |
 |---|---|
 | 🚌 **Buses** | A live map showing her location, her nearest stop, and buses gliding along in real time. A short list shows the closest buses ("1 to Preston, 0.4 miles away, coming closer"). **Times** opens the timetable for her stop. Tap any 🚏 to make it "my stop". |
-| 📅 **What's on** | The next two weeks from a family-run calendar (u3a, WI, crafts). Each event has buttons for **Buses** and **Map**. A reminder appears the evening before. |
+| 📅 **What's on** | The next two weeks from a family-run calendar, plus her u3a groups built in (tick them in Family settings). Each event shows a "leave by" time and has buttons for **Buses** and **Map**. She gets a reminder the evening before and a "time to get ready" alert 15 minutes before she should leave. |
+| 🌷 **Garden** | **"Mow the lawn today?"**, a green, amber or red answer from the local rain, frost and forecast ("Wait until 2pm, then it should be dry until 6pm"). There's an **I mowed today** button with a mowing log ("Last mowed 6 days ago, 23 mows this year"), a lawn calendar month by month (feeding, scarifying, aerating, moss and leaves), and garden jobs for the month to tick off. It also has a 3-day forecast with frost warnings, a "frost tonight" alert in the evening, and a **My garden** photo diary. |
+| 🥾 **Walks** | **I'm going for a walk**: she picks how long. If she hasn't tapped **I'm back home** by then, the phone asks her. 20 minutes later it texts her family where she set off from. There's also a walk log ("14 walks, about 38 miles this year"), today's weather and sunset time, what to look out for this month, and seven local walks with a map, buses and a "send my location" button. |
 | 📞 **Family** | A huge **Call** button for each person, plus **Text** and **Where I am** (texts a map link). |
-| 🥾 **Walks** | Local walks (Alston Reservoirs, Longridge Fell, Chipping, Ribchester, Beacon Fell, the Tolkien Trail). Each one shows its distance, how hilly it is, how to get there, and a map. There's a **Send my location to family** button. |
-| 🧶 **My crafts** | A photo book. She can take a photo or add one from the gallery, see them in large size, and share them with family. |
+| 🧶 **My crafts** | A photo book (take, view and share), plus a big **row counter** for knitting and crochet that keeps the screen on, with up to three projects. |
 
 **Family settings** sit at the bottom of the home screen, and you **press and hold** to open them, so Granny won't open them by accident.
 
@@ -18,7 +21,7 @@ A simple Android app for Granny in Longridge, Lancashire. It has big text, big b
 2. **Get a live bus key.** It's free. Register at <https://data.bus-data.dft.gov.uk/> (the Department for Transport's Bus Open Data Service) and copy your API key. Then either:
    - paste it into Family settings on her phone, or
    - add it as the repository secret `BODS_API_KEY`, so every build has it built in (for local builds, use `BODS_API_KEY=...` in `local.properties`).
-3. **Add family phone numbers** in Family settings.
+3. **Add family phone numbers** in Family settings. While you're there, tick her **u3a groups**, set how long she needs to get to things, and choose a **text size**.
 4. **Add her diary.** Make a Google Calendar (for example "Granny's groups") and add the u3a walking, card making, WI meeting and other dates, including repeats like "2nd Tuesday". In Google Calendar's settings, copy the **Secret address in iCal format** and paste it into Family settings. You can update the calendar from your own phone, and her app picks up the changes.
 5. Open **Buses** once, allow location, and check the stop. Tap a different 🚏 if her usual stop isn't the nearest one.
 
@@ -45,6 +48,9 @@ All builds are signed with the same key (`app/granny-signing.jks`), because Andr
 - **Bus stops:** the NaPTAN list for Lancashire. It's downloaded once and kept on the phone, and it's trimmed to about 20 miles around Longridge.
 - **Timetables:** the **Times** button opens bustimes.org for her stop.
 - **Map:** OpenStreetMap, which needs no key.
+- **Weather:** Open-Meteo for Longridge. It needs no key, and it includes the last two days of rain so the lawn advice knows whether the grass is wet.
+- **u3a dates:** the meeting patterns published on the Longridge u3a groups page (November 2026), in `app/src/main/java/com/grannyapp/events/U3a.kt`. Check them against the monthly bulletin.
+- **Lawn and garden calendars, nature notes:** written for a north-west England garden, in `app/src/main/java/com/grannyapp/garden/GardenCalendar.kt`.
 - **Walks:** a hand-written list in `app/src/main/java/com/grannyapp/walks/Walks.kt`. The distances and start points are approximate, so check them and edit as you like.
 
 ## Building

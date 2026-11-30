@@ -20,7 +20,9 @@ import androidx.work.WorkerParameters
 import com.grannyapp.MainActivity
 import com.grannyapp.Prefs
 import com.grannyapp.R
+import com.grannyapp.weather.WeatherRepo
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
@@ -31,18 +33,26 @@ import java.util.concurrent.TimeUnit
 class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val prefs = Prefs(applicationContext)
-        val url = prefs.calendarUrl
-        if (url.isBlank() || LocalTime.now().hour < 17) return Result.success()
+        if (LocalTime.now().hour < 17) return Result.success()
         val today = LocalDate.now().toString()
         if (prefs.lastReminderDate == today) return Result.success()
 
-        val text = try {
-            CalendarRepo.load(applicationContext, url).text
-        } catch (e: Exception) {
-            return Result.success() // try again next hour
+        val ctx = applicationContext
+        val diary = Diary.upcoming(ctx, LocalDate.now(), 2)
+        if (diary.calendarProblem && diary.events.isEmpty()) return Result.success() // try again next hour
+        val tomorrow = diary.events.filter { it.start.toLocalDate() == LocalDate.now().plusDays(1) }
+        if (tomorrow.isNotEmpty()) showReminder(ctx, tomorrow)
+        LeaveByWorker.schedule(ctx, diary.events, prefs.travelMinutes)
+
+        // Frost warning for the garden.
+        runCatching { WeatherRepo.load(ctx) }.getOrNull()?.day(LocalDate.now().plusDays(1))?.let { d ->
+            if (d.minC <= 1.0) {
+                LeaveByWorker.notify(
+                    ctx, "❄️ Frost tonight",
+                    "It could drop to ${d.minC.roundToInt()}°. Bring tender pots in and cover young plants.", 1002,
+                )
+            }
         }
-        val tomorrow = Ical.upcoming(text, LocalDate.now().plusDays(1), 1)
-        if (tomorrow.isNotEmpty()) showReminder(applicationContext, tomorrow)
         prefs.lastReminderDate = today
         return Result.success()
     }

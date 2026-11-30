@@ -32,7 +32,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.grannyapp.events.CalEvent
+import com.grannyapp.events.Diary
+import com.grannyapp.events.LeaveBy
+import com.grannyapp.events.LeaveByWorker
+import com.grannyapp.events.clockLabel
+import com.grannyapp.events.timeLabel
+import com.grannyapp.garden.GARDEN_JOBS
+import com.grannyapp.garden.LawnAdvisor
+import com.grannyapp.garden.Light
+import com.grannyapp.garden.mowStats
+import com.grannyapp.ui.InfoCard
 import com.grannyapp.ui.Tiles
+import com.grannyapp.ui.deg
+import com.grannyapp.ui.rememberWeather
+import com.grannyapp.weather.WeatherWords
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -71,11 +90,13 @@ fun HomeScreen(go: (Screen) -> Unit) {
             now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK)),
             style = MaterialTheme.typography.titleLarge,
         )
+        TodayCard(go)
         HomeTile("🚌", "Buses", "Where is my bus?", Tiles.Bus) { go(Screen.Bus) }
         HomeTile("📅", "What's on", "Groups and meetings", Tiles.WhatsOn) { go(Screen.WhatsOn) }
+        HomeTile("🌷", "Garden", "Lawn, jobs and weather", Tiles.Garden) { go(Screen.Garden) }
+        HomeTile("🥾", "Walks", "Walks and check-in", Tiles.Walks) { go(Screen.Walks) }
         HomeTile("📞", "Family", "Call or text", Tiles.Family) { go(Screen.Family) }
-        HomeTile("🥾", "Walks", "Local walks", Tiles.Walks) { go(Screen.Walks) }
-        HomeTile("🧶", "My crafts", "Photos of things I've made", Tiles.Photos) { go(Screen.Photos) }
+        HomeTile("🧶", "My crafts", "Photos and row counter", Tiles.Photos) { go(Screen.Photos) }
         Spacer(Modifier.heightIn(min = 24.dp))
         // Tucked away so it isn't pressed by accident: press and hold to open.
         Text(
@@ -87,6 +108,64 @@ fun HomeScreen(go: (Screen) -> Unit) {
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { go(Screen.Settings) }) }
                 .padding(12.dp),
         )
+    }
+}
+
+/** The "Today" summary: weather, what's on with leave-by times, the lawn and a garden job. */
+@Composable
+private fun TodayCard(go: (Screen) -> Unit) {
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs(ctx) }
+    val weather by rememberWeather()
+    var events by remember { mutableStateOf<List<CalEvent>?>(null) }
+    LaunchedEffect(Unit) {
+        val r = Diary.upcoming(ctx, LocalDate.now(), 2)
+        events = r.events.filter { it.start.toLocalDate() == LocalDate.now() }
+        LeaveByWorker.schedule(ctx, r.events, prefs.travelMinutes)
+    }
+    val today = LocalDate.now()
+
+    InfoCard {
+        Text("Today", style = MaterialTheme.typography.headlineSmall)
+        weather?.let { w ->
+            val d = w.day(today)
+            Text(
+                "${WeatherWords.emoji(w.nowCode)} ${w.nowTempC.deg()} ${WeatherWords.words(w.nowCode).lowercase()}" +
+                    (d?.let { ", high of ${it.maxC.deg()}" } ?: ""),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (d != null && d.rainChance >= 50) Text("☂️ Take a brolly: ${d.rainChance}% chance of rain", style = MaterialTheme.typography.bodyLarge)
+        }
+        when (val list = events) {
+            null -> Unit
+            else -> if (list.isEmpty()) {
+                Text("📅 Nothing in the diary today.", style = MaterialTheme.typography.bodyLarge)
+            } else list.forEach { e ->
+                Column(Modifier.clickable { go(Screen.WhatsOn) }) {
+                    Text("📅 ${timeLabel(e)}: ${e.title}", style = MaterialTheme.typography.titleMedium)
+                    LeaveBy.time(e, prefs.travelMinutes)?.takeIf { it.isAfter(LocalDateTime.now()) }?.let { leave ->
+                        Text("Leave by ${clockLabel(leave)}", style = MaterialTheme.typography.bodyLarge)
+                        LeaveBy.busPassWarning(leave)?.let { Text("🎫 $it", style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
+            }
+        }
+        weather?.let { w ->
+            val v = LawnAdvisor.verdict(w, LocalDateTime.now(), mowStats(prefs.mowDates, today).last)
+            val dot = when (v.light) { Light.GREEN -> "🟢"; Light.AMBER -> "🟠"; Light.RED -> "🔴" }
+            Text(
+                "🌱 Lawn: $dot ${v.headline}",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.clickable { go(Screen.Garden) },
+            )
+        }
+        GARDEN_JOBS[today.month].orEmpty().firstOrNull { "${today.year}:${it.id}" !in prefs.gardenJobsDone }?.let { job ->
+            Text(
+                "🧤 Garden job: ${job.text}",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.clickable { go(Screen.Garden) },
+            )
+        }
     }
 }
 

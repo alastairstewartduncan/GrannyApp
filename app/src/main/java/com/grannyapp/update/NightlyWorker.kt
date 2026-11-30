@@ -10,7 +10,9 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.grannyapp.Prefs
 import com.grannyapp.bus.StopRepository
-import com.grannyapp.events.CalendarRepo
+import com.grannyapp.events.Diary
+import com.grannyapp.events.LeaveByWorker
+import com.grannyapp.weather.WeatherRepo
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -25,9 +27,11 @@ class NightlyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         val prefs = Prefs(ctx)
-        if (prefs.calendarUrl.isNotBlank()) {
-            runCatching { CalendarRepo.load(ctx, prefs.calendarUrl) }
+        runCatching {
+            val diary = Diary.upcoming(ctx, LocalDate.now(), 2) // also refreshes the saved calendar
+            LeaveByWorker.schedule(ctx, diary.events, prefs.travelMinutes)
         }
+        runCatching { WeatherRepo.load(ctx, force = true) }
         runCatching { StopRepository.refreshIfOlderThan(ctx, days = 7) }
         Updater.checkAndInstall(ctx) // last, because a successful update restarts the app
         return Result.success()

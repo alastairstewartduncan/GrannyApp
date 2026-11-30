@@ -14,6 +14,8 @@ data class Walk(
     val lat: Double,
     val lon: Double,
     val gettingThere: String,
+    /** Rough miles, used for her walk log. */
+    val miles: Double,
 )
 
 val LOCAL_WALKS = listOf(
@@ -25,6 +27,7 @@ val LOCAL_WALKS = listOf(
         about = "An easy stroll round town: Berry Lane, the old Club Row cottages and the park. Plenty of benches and cafés.",
         start = "Berry Lane, Longridge",
         lat = 53.8306, lon = -2.6006,
+        miles = 1.5,
         gettingThere = "Start from home or the town centre bus stops.",
     ),
     Walk(
@@ -35,6 +38,7 @@ val LOCAL_WALKS = listOf(
         about = "A quiet walk past the reservoirs just west of Longridge, good for birdwatching.",
         start = "Alston, near Grimsargh",
         lat = 53.8215, lon = -2.6270,
+        miles = 2.0,
         gettingThere = "Close to the Preston road out of Longridge. Check the Buses screen for buses that way.",
     ),
     Walk(
@@ -45,6 +49,7 @@ val LOCAL_WALKS = listOf(
         about = "Big views over the Ribble Valley, Bowland and Pendle. Paths along the top of the fell through moor and forest.",
         start = "Jeffrey Hill car park",
         lat = 53.8440, lon = -2.5600,
+        miles = 3.0,
         gettingThere = "No bus goes up the fell road, so a lift is best.",
     ),
     Walk(
@@ -55,6 +60,7 @@ val LOCAL_WALKS = listOf(
         about = "A pretty Bowland village with a church, tea rooms and riverside field paths.",
         start = "Chipping village centre",
         lat = 53.8836, lon = -2.5770,
+        miles = 2.5,
         gettingThere = "Bus 5 runs between Longridge and Chipping. Check the Times button on the Buses screen.",
     ),
     Walk(
@@ -65,6 +71,7 @@ val LOCAL_WALKS = listOf(
         about = "See the Roman fort remains and museum, then walk along the River Ribble.",
         start = "Ribchester village",
         lat = 53.8125, lon = -2.5300,
+        miles = 2.5,
         gettingThere = "Check the Buses screen or ask family for a lift.",
     ),
     Walk(
@@ -75,6 +82,7 @@ val LOCAL_WALKS = listOf(
         about = "Woodland paths, a sculpture trail and a café at the visitor centre, with views to the coast on a clear day.",
         start = "Beacon Fell visitor centre",
         lat = 53.8790, lon = -2.6540,
+        miles = 2.0,
         gettingThere = "No regular bus, so a lift is best.",
     ),
     Walk(
@@ -85,6 +93,7 @@ val LOCAL_WALKS = listOf(
         about = "A well-known circular walk past Stonyhurst College and along the Ribble and Hodder rivers.",
         start = "Hurst Green village",
         lat = 53.8380, lon = -2.4810,
+        miles = 5.5,
         gettingThere = "Check the Buses screen or ask family for a lift.",
     ),
 )

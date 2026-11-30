@@ -48,7 +48,12 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.random.Random
 
-private fun photoDir(ctx: Context) = File(ctx.filesDir, "photos").apply { mkdirs() }
+enum class Album(val folder: String, val title: String, val emoji: String, val prompt: String, val shareText: String) {
+    CRAFTS("photos", "My crafts", "🧶", "No photos yet. Take a photo of something you've made, then share it with family!", "Look what I made!"),
+    GARDEN("garden_photos", "My garden", "🌷", "No photos yet. Take a photo of the garden each month and watch it change through the year!", "My garden today!"),
+}
+
+private fun photoDir(ctx: Context, album: Album) = File(ctx.filesDir, album.folder).apply { mkdirs() }
 
 private fun listPhotos(dir: File): List<File> =
     dir.listFiles()?.filter { it.isFile && it.length() > 0 }?.sortedByDescending { it.lastModified() } ?: emptyList()
@@ -61,9 +66,9 @@ private fun newPhotoFile(dir: File, ext: String = "jpg"): File {
 private fun uriFor(ctx: Context, f: File): Uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f)
 
 @Composable
-fun PhotoBookScreen(onBack: () -> Unit) {
+fun PhotoBookScreen(onBack: () -> Unit, album: Album = Album.CRAFTS, openRowCounter: (() -> Unit)? = null) {
     val ctx = LocalContext.current
-    val dir = remember { photoDir(ctx) }
+    val dir = remember(album) { photoDir(ctx, album) }
     val scope = rememberCoroutineScope()
     var photos by remember { mutableStateOf(listPhotos(dir)) }
     var pendingPath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -89,14 +94,15 @@ fun PhotoBookScreen(onBack: () -> Unit) {
     val viewing = viewingPath?.let { File(it) }?.takeIf { it.exists() }
     if (viewing != null) {
         BackHandler { viewingPath = null }
-        PhotoViewer(viewing, onBack = { viewingPath = null }, onDeleted = {
+        PhotoViewer(viewing, album, onBack = { viewingPath = null }, onDeleted = {
             viewingPath = null
             photos = listPhotos(dir)
         })
         return
     }
 
-    ScreenFrame("My crafts", "🧶", onBack, scrollable = false) {
+    ScreenFrame(album.title, album.emoji, onBack, scrollable = false) {
+        openRowCounter?.let { BigButton("🔢 Row counter", color = Tiles.Walks, onClick = it) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton("📷 Take a photo", Modifier.weight(1f), color = Tiles.Photos) {
                 val f = newPhotoFile(dir)
@@ -113,7 +119,7 @@ fun PhotoBookScreen(onBack: () -> Unit) {
         }
         if (photos.isEmpty()) {
             Text(
-                "No photos yet. Take a photo of something you've made, then share it with family!",
+                album.prompt,
                 style = MaterialTheme.typography.bodyLarge,
             )
         } else {
@@ -141,11 +147,16 @@ fun PhotoBookScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun PhotoViewer(file: File, onBack: () -> Unit, onDeleted: () -> Unit) {
+private fun PhotoViewer(file: File, album: Album, onBack: () -> Unit, onDeleted: () -> Unit) {
     val ctx = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
 
-    ScreenFrame("My crafts", "🧶", onBack, scrollable = false) {
+    val taken = remember(file) {
+        java.time.Instant.ofEpochMilli(file.lastModified()).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            .format(DateTimeFormatter.ofPattern("d MMMM yyyy"))
+    }
+    ScreenFrame(album.title, album.emoji, onBack, scrollable = false) {
+        Text(taken, style = MaterialTheme.typography.titleMedium)
         AsyncImage(
             model = file,
             contentDescription = "Craft photo",
@@ -156,7 +167,7 @@ private fun PhotoViewer(file: File, onBack: () -> Unit, onDeleted: () -> Unit) {
             val send = Intent(Intent.ACTION_SEND)
                 .setType(ctx.contentResolver.getType(uriFor(ctx, file)) ?: "image/*")
                 .putExtra(Intent.EXTRA_STREAM, uriFor(ctx, file))
-                .putExtra(Intent.EXTRA_TEXT, "Look what I made!")
+                .putExtra(Intent.EXTRA_TEXT, album.shareText)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             ctx.safeStart(Intent.createChooser(send, "Share with…"))
         }

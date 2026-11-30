@@ -24,13 +24,17 @@ import com.grannyapp.bus.OsmSetup
 import com.grannyapp.events.ReminderWorker
 import com.grannyapp.events.WhatsOnScreen
 import com.grannyapp.family.FamilyScreen
+import com.grannyapp.crafts.RowCounterScreen
+import com.grannyapp.garden.GardenScreen
+import com.grannyapp.photos.Album
 import com.grannyapp.photos.PhotoBookScreen
+import com.grannyapp.ui.TextSize
 import com.grannyapp.settings.SettingsScreen
 import com.grannyapp.ui.GrannyTheme
 import com.grannyapp.update.NightlyWorker
 import com.grannyapp.walks.WalksScreen
 
-enum class Screen { Home, Bus, WhatsOn, Family, Walks, Photos, Settings }
+enum class Screen(val parent: String = "Home") { Home, Bus, WhatsOn, Family, Walks, Photos, Settings, Garden, GardenPhotos("Garden"), RowCounter("Photos") }
 
 class MainActivity : ComponentActivity() {
     private val openRequest = mutableStateOf<String?>(null)
@@ -39,6 +43,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         OsmSetup.init(this)
+        TextSize.scale.floatValue = Prefs(this).textScale
         ReminderWorker.schedule(this)
         NightlyWorker.schedule(this)
         openRequest.value = intent?.getStringExtra(EXTRA_OPEN)
@@ -67,7 +72,8 @@ fun App(openRequest: MutableState<String?>) {
         if (openRequest.value == MainActivity.OPEN_WHATS_ON) screen = Screen.WhatsOn
         openRequest.value = null
     }
-    BackHandler(enabled = screen != Screen.Home) { home() }
+    val up = { screen = Screen.valueOf(screen.parent) }
+    BackHandler(enabled = screen != Screen.Home) { up() }
 
     Box(
         Modifier
@@ -81,7 +87,10 @@ fun App(openRequest: MutableState<String?>) {
             Screen.WhatsOn -> WhatsOnScreen(onBack = home, openBuses = { screen = Screen.Bus })
             Screen.Family -> FamilyScreen(onBack = home)
             Screen.Walks -> WalksScreen(onBack = home, openBuses = { screen = Screen.Bus })
-            Screen.Photos -> PhotoBookScreen(onBack = home)
+            Screen.Photos -> PhotoBookScreen(onBack = home, openRowCounter = { screen = Screen.RowCounter })
+            Screen.Garden -> GardenScreen(onBack = home, openPhotos = { screen = Screen.GardenPhotos })
+            Screen.GardenPhotos -> PhotoBookScreen(onBack = up, album = Album.GARDEN)
+            Screen.RowCounter -> RowCounterScreen(onBack = up)
             Screen.Settings -> SettingsScreen(onBack = home)
         }
     }

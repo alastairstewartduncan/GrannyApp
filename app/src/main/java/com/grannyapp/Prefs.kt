@@ -40,6 +40,51 @@ class Prefs(context: Context) {
         get() = sp.getString("update_note", "") ?: ""
         set(value) = sp.edit().putString("update_note", value).apply()
 
+    // ---- Garden ----
+    /** Dates (yyyy-mm-dd) she tapped "I mowed today". */
+    var mowDates: Set<String>
+        get() = sp.getStringSet("mow_dates", emptySet())!!.toSet()
+        set(value) = sp.edit().putStringSet("mow_dates", value).apply()
+
+    /** Garden jobs ticked off, as "2026:jan-birds". */
+    var gardenJobsDone: Set<String>
+        get() = sp.getStringSet("garden_jobs", emptySet())!!.toSet()
+        set(value) = sp.edit().putStringSet("garden_jobs", value).apply()
+
+    // ---- Walks ----
+    /** Walks done, as "yyyy-mm-dd|walk name|miles". */
+    var walkLog: List<String>
+        get() = (sp.getString("walk_log", "") ?: "").split('\n').filter { it.isNotBlank() }
+        set(value) = sp.edit().putString("walk_log", value.joinToString("\n")).apply()
+
+    /** The walk she's on: "backByEpochMillis|startLat|startLon|walk name", or blank. */
+    var activeWalk: String
+        get() = sp.getString("active_walk", "") ?: ""
+        set(value) = sp.edit().putString("active_walk", value).apply()
+
+    // ---- Diary ----
+    /** Built-in u3a groups she belongs to (ids from U3A_GROUPS). */
+    var u3aGroups: Set<String>
+        get() = sp.getStringSet("u3a_groups", emptySet())!!.toSet()
+        set(value) = sp.edit().putStringSet("u3a_groups", value).apply()
+
+    /** Minutes she needs to get to an event, for "leave by" times. */
+    var travelMinutes: Int
+        get() = sp.getInt("travel_minutes", 30)
+        set(value) = sp.edit().putInt("travel_minutes", value).apply()
+
+    // ---- Crafts ----
+    /** Row counters as JSON: [{"name": "...", "count": 12}]. */
+    var rowCountersJson: String
+        get() = sp.getString("row_counters", "[]") ?: "[]"
+        set(value) = sp.edit().putString("row_counters", value).apply()
+
+    // ---- Look ----
+    /** 1.0 normal, 1.15 larger, 1.3 largest. */
+    var textScale: Float
+        get() = sp.getFloat("text_scale", 1.0f)
+        set(value) = sp.edit().putFloat("text_scale", value).apply()
+
     var askedForNotifications: Boolean
         get() = sp.getBoolean("asked_notifications", false)
         set(value) = sp.edit().putBoolean("asked_notifications", value).apply()
