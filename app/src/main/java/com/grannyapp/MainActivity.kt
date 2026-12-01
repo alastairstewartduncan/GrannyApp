@@ -1,6 +1,8 @@
 package com.grannyapp
 
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -20,54 +22,97 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.grannyapp.bus.BusScreen
+import com.grannyapp.care.CareAlarms
+import com.grannyapp.care.CareScreen
+import com.grannyapp.family.FeedScreen
+import com.grannyapp.garden.SowingScreen
+import com.grannyapp.identify.IdentifyScreen
+import com.grannyapp.safety.ScamScreen
+import com.grannyapp.safety.shareImageToFamily
+import com.grannyapp.town.TownScreen
 import com.grannyapp.bus.OsmSetup
 import com.grannyapp.events.ReminderWorker
 import com.grannyapp.events.WhatsOnScreen
 import com.grannyapp.family.FamilyScreen
+import com.grannyapp.crafts.RowCounterScreen
+import com.grannyapp.garden.GardenScreen
+import com.grannyapp.photos.Album
 import com.grannyapp.photos.PhotoBookScreen
+import com.grannyapp.ui.TextSize
 import com.grannyapp.settings.SettingsScreen
 import com.grannyapp.ui.GrannyTheme
 import com.grannyapp.update.NightlyWorker
 import com.grannyapp.walks.WalksScreen
 
-enum class Screen { Home, Bus, WhatsOn, Family, Walks, Photos, Settings }
+enum class Screen(val parent: String = "Home") {
+    Home, Bus, WhatsOn, Family, Walks, Photos, Settings, Garden, GardenPhotos("Garden"), RowCounter("Photos"),
+    Care, Feed, Identify, Scam, Town, Sowing("Garden"),
+}
 
 class MainActivity : ComponentActivity() {
     private val openRequest = mutableStateOf<String?>(null)
+    private val sharedText = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         OsmSetup.init(this)
+        TextSize.scale.floatValue = Prefs(this).textScale
         ReminderWorker.schedule(this)
         NightlyWorker.schedule(this)
-        openRequest.value = intent?.getStringExtra(EXTRA_OPEN)
+        CareAlarms.reschedule(this)
+        com.grannyapp.family.FeedWorker.schedule(this)
+        handle(intent)
         setContent {
-            GrannyTheme { App(openRequest) }
+            GrannyTheme { App(openRequest, sharedText) }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openRequest.value = intent.getStringExtra(EXTRA_OPEN)
+        handle(intent)
+    }
+
+    /** Opens the right screen for a notification, or for a message she shared to ask "Was this real?". */
+    private fun handle(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND) {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+            val image = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            if (image != null && text.isNullOrBlank()) {
+                shareImageToFamily(this, image)
+                return
+            }
+            sharedText.value = (intent.getStringExtra(Intent.EXTRA_SUBJECT)?.let { "$it\n" } ?: "") + (text ?: "")
+            openRequest.value = OPEN_SCAM
+            return
+        }
+        openRequest.value = intent?.getStringExtra(EXTRA_OPEN)
     }
 
     companion object {
         const val EXTRA_OPEN = "open"
         const val OPEN_WHATS_ON = "whats_on"
+        const val OPEN_FEED = "feed"
+        const val OPEN_SCAM = "scam"
     }
 }
 
 @Composable
-fun App(openRequest: MutableState<String?>) {
+fun App(openRequest: MutableState<String?>, sharedText: MutableState<String?>) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val home = { screen = Screen.Home }
 
     LaunchedEffect(openRequest.value) {
-        if (openRequest.value == MainActivity.OPEN_WHATS_ON) screen = Screen.WhatsOn
+        when (openRequest.value) {
+            MainActivity.OPEN_WHATS_ON -> screen = Screen.WhatsOn
+            MainActivity.OPEN_FEED -> screen = Screen.Feed
+            MainActivity.OPEN_SCAM -> screen = Screen.Scam
+        }
         openRequest.value = null
     }
-    BackHandler(enabled = screen != Screen.Home) { home() }
+    val up = { screen = Screen.valueOf(screen.parent) }
+    BackHandler(enabled = screen != Screen.Home) { up() }
 
     Box(
         Modifier
@@ -81,7 +126,22 @@ fun App(openRequest: MutableState<String?>) {
             Screen.WhatsOn -> WhatsOnScreen(onBack = home, openBuses = { screen = Screen.Bus })
             Screen.Family -> FamilyScreen(onBack = home)
             Screen.Walks -> WalksScreen(onBack = home, openBuses = { screen = Screen.Bus })
-            Screen.Photos -> PhotoBookScreen(onBack = home)
+            Screen.Photos -> PhotoBookScreen(onBack = home, openRowCounter = { screen = Screen.RowCounter })
+            Screen.Garden -> GardenScreen(
+                onBack = home, openPhotos = { screen = Screen.GardenPhotos },
+                openSowing = { screen = Screen.Sowing }, openIdentify = { screen = Screen.Identify },
+            )
+            Screen.Sowing -> SowingScreen(onBack = up)
+            Screen.Care -> CareScreen(onBack = home)
+            Screen.Feed -> FeedScreen(onBack = home)
+            Screen.Identify -> IdentifyScreen(onBack = home)
+            Screen.Town -> TownScreen(onBack = home)
+            Screen.Scam -> {
+                val shared = sharedText.value
+                ScamScreen(onBack = { sharedText.value = null; home() }, shared = shared)
+            }
+            Screen.GardenPhotos -> PhotoBookScreen(onBack = up, album = Album.GARDEN)
+            Screen.RowCounter -> RowCounterScreen(onBack = up)
             Screen.Settings -> SettingsScreen(onBack = home)
         }
     }

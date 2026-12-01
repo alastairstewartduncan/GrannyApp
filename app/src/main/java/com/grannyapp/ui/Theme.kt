@@ -4,6 +4,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -16,6 +20,10 @@ object Tiles {
     val Walks = Color(0xFF00574B)
     val Photos = Color(0xFF9C1450)
     val Blue = Color(0xFF1356A8)
+    val Garden = Color(0xFF33691E)
+    val Green = Color(0xFF2E7D32)
+    val Amber = Color(0xFFB26A00)
+    val Red = Color(0xFFB71C1C)
 }
 
 private val colors = lightColorScheme(
@@ -42,8 +50,16 @@ private val type = base.copy(
     labelLarge = base.labelLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
 )
 
+/** Extra text size chosen in Family settings, on top of the phone's own setting. */
+object TextSize {
+    val scale = mutableFloatStateOf(1f)
+}
+
 @Composable
 fun GrannyTheme(content: @Composable () -> Unit) {
-    // Always the light, high-contrast look, whatever the phone's dark mode says.
-    MaterialTheme(colorScheme = colors, typography = type, content = content)
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale * TextSize.scale.floatValue)) {
+        // Always the light, high-contrast look, whatever the phone's dark mode says.
+        MaterialTheme(colorScheme = colors, typography = type, content = content)
+    }
 }

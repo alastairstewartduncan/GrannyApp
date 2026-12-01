@@ -1,6 +1,16 @@
 package com.grannyapp.settings
 
 import android.content.Intent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.grannyapp.events.U3A_GROUPS
+import com.grannyapp.ui.TextSize
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -30,6 +40,7 @@ import com.grannyapp.Prefs
 import com.grannyapp.ui.BigButton
 import com.grannyapp.ui.InfoCard
 import com.grannyapp.ui.ScreenFrame
+import com.grannyapp.bins.BinSettings
 
 /** Set-up for family. Reached by pressing and holding "Family settings" on the home screen. */
 @Composable
@@ -40,8 +51,13 @@ fun SettingsScreen(onBack: () -> Unit) {
     var calendar by remember { mutableStateOf(prefs.calendarUrl) }
     var apiKey by remember { mutableStateOf(prefs.bodsApiKeyOverride) }
     var updateToken by remember { mutableStateOf(prefs.updateToken) }
+    var textScale by remember { mutableStateOf(prefs.textScale) }
+    var u3a by remember { mutableStateOf(prefs.u3aGroups) }
+    var travel by remember { mutableStateOf(prefs.travelMinutes) }
     var updateNote by remember { mutableStateOf(prefs.lastUpdateNote) }
     var checking by remember { mutableStateOf(false) }
+    var townDays by remember { mutableStateOf(prefs.townDaysText) }
+    var claudeKey by remember { mutableStateOf(prefs.claudeApiKey) }
     val scope = rememberCoroutineScope()
 
     ScreenFrame("Family settings", "⚙️", onBack) {
@@ -70,6 +86,41 @@ fun SettingsScreen(onBack: () -> Unit) {
             Text("➕ Add a person", style = MaterialTheme.typography.labelLarge)
         }
 
+        Text("Text size", style = MaterialTheme.typography.headlineSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Normal" to 1.0f, "Larger" to 1.15f, "Largest" to 1.3f).forEach { (label, scale) ->
+                val selected = kotlin.math.abs(textScale - scale) < 0.01f
+                OutlinedButton(
+                    onClick = { textScale = scale; TextSize.scale.floatValue = scale; prefs.textScale = scale },
+                    modifier = Modifier.weight(1f),
+                ) { Text((if (selected) "✓ " else "") + label, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+            }
+        }
+
+        Text("Her u3a groups", style = MaterialTheme.typography.headlineSmall)
+        Text("Tick her groups and their regular dates appear in What's on automatically.", style = MaterialTheme.typography.bodyMedium)
+        U3A_GROUPS.forEach { g ->
+            val ticked = g.id in u3a
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable { u3a = if (ticked) u3a - g.id else u3a + g.id },
+            ) {
+                Checkbox(checked = ticked, onCheckedChange = null)
+                Column(Modifier.padding(start = 8.dp)) {
+                    Text(g.name, style = MaterialTheme.typography.titleMedium)
+                    Text(g.note, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Text("Time she needs to get to things (for \"leave by\" reminders)", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(15, 30, 45, 60).forEach { m ->
+                OutlinedButton(onClick = { travel = m }, modifier = Modifier.weight(1f)) {
+                    Text((if (travel == m) "✓" else "") + "$m min", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            }
+        }
+
         Text("Diary for What's on", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Paste a calendar's iCal address. In Google Calendar on a computer: Settings, pick the calendar, " +
@@ -83,6 +134,43 @@ fun SettingsScreen(onBack: () -> Unit) {
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
+        )
+
+        BinSettings()
+
+        Text("Market and town days", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "One per line, like \"Thursday: Market on Berry Lane\". They show on her Today card and the news screen.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedTextField(
+            value = townDays,
+            onValueChange = { townDays = it },
+            label = { Text("Town days") },
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text("\"What's this?\" photo identifier", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "With a Claude API key (from console.anthropic.com) the app names birds and plants itself and reads the answer out. " +
+                "Each photo costs a few pence. Without a key it offers Google Lens instead.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedTextField(
+            value = claudeKey,
+            onValueChange = { claudeKey = it },
+            label = { Text("Claude API key (optional)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text("Family wall", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "To send her photos, voice notes or messages, upload them to the family-feed folder of the app's GitHub repo. " +
+                "Name files like \"2026-12-01 Alastair - At the beach.jpg\". Messages are .txt files. " +
+                "The newest photo shows on her Today card.",
+            style = MaterialTheme.typography.bodyMedium,
         )
 
         Text("Live buses", style = MaterialTheme.typography.headlineSmall)
@@ -143,9 +231,14 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         BigButton("💾 Save") {
             prefs.updateToken = updateToken
+            prefs.u3aGroups = u3a
+            prefs.travelMinutes = travel
             prefs.contacts = contacts.filter { it.phone.isNotBlank() }.map { it.copy(name = it.name.trim().ifBlank { it.phone.trim() }, phone = it.phone.trim()) }
             prefs.calendarUrl = calendar
             prefs.bodsApiKeyOverride = apiKey
+            prefs.townDaysText = townDays
+            prefs.claudeApiKey = claudeKey
+            com.grannyapp.care.CareAlarms.reschedule(ctx)
             Toast.makeText(ctx, "Saved", Toast.LENGTH_SHORT).show()
             onBack()
         }
