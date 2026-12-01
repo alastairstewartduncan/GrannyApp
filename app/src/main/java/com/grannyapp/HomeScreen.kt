@@ -48,6 +48,9 @@ import com.grannyapp.family.FeedRepo
 import com.grannyapp.family.latestFamilyPhoto
 import com.grannyapp.family.unseenFeed
 import com.grannyapp.help.HelpButton
+import com.grannyapp.care.OkTodayCard
+import com.grannyapp.family.VideoCall
+import com.grannyapp.family.rememberVideoCall
 import com.grannyapp.town.townToday
 import com.grannyapp.ui.BigButton
 import java.time.LocalTime
@@ -107,6 +110,11 @@ fun HomeScreen(go: (Screen) -> Unit) {
             style = MaterialTheme.typography.titleLarge,
         )
         HelpButton()
+        OkTodayCard()
+        val videoCall = rememberVideoCall()
+        VideoCall.person(prefs)?.let { who ->
+            HomeTile("📹", "Video call ${who.name}", "One tap to see and talk", Tiles.Blue) { videoCall(who) }
+        }
         TodayCard(go)
         HomeTile("🚌", "Buses", "Where is my bus?", Tiles.Bus) { go(Screen.Bus) }
         HomeTile("📅", "What's on", "Groups and meetings", Tiles.WhatsOn) { go(Screen.WhatsOn) }
@@ -117,6 +125,8 @@ fun HomeScreen(go: (Screen) -> Unit) {
         HomeTile("🔍", "What's this?", "Name a bird or plant from a photo", Tiles.Green) { go(Screen.Identify) }
         HomeTile("📞", "Family", "Call or text", Tiles.Family) { go(Screen.Family) }
         HomeTile("🧶", "My crafts", "Projects, photos and row counter", Tiles.Photos) { go(Screen.Photos) }
+        HomeTile("🍰", "Recipe box", "Bakes and jams, step by step", Tiles.Amber) { go(Screen.Recipes) }
+        HomeTile("🧩", "Brain teaser", "Today's puzzle", Tiles.WhatsOn) { go(Screen.Teaser) }
         HomeTile("📰", "Longridge news", "Local news and market days", Tiles.Amber) { go(Screen.Town) }
         HomeTile("🛡", "Is it a scam?", "Check a message with family", Tiles.WhatsOn) { go(Screen.Scam) }
         Spacer(Modifier.heightIn(min = 24.dp))
@@ -244,6 +254,20 @@ private fun TodayCard(go: (Screen) -> Unit) {
             Text(
                 "📷 From ${item.from}" + (if (item.caption.isNotBlank()) ": ${item.caption}" else ""),
                 style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        if (today.toString() !in prefs.teasersDone) {
+            Text(
+                "🧩 Today's brain teaser is waiting",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.clickable { go(Screen.Teaser) },
+            )
+        }
+        com.grannyapp.walks.Steps.today(prefs)?.takeIf { it > 0 }?.let { n ->
+            Text(
+                "👣 About ${"%,d".format(n)} steps so far",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.clickable { go(Screen.Walks) },
             )
         }
         GARDEN_JOBS[today.month].orEmpty().firstOrNull { "${today.year}:${it.id}" !in prefs.gardenJobsDone }?.let { job ->

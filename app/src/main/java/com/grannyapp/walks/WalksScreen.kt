@@ -52,7 +52,7 @@ fun walkStats(log: List<String>, year: Int): WalkStats {
 }
 
 @Composable
-fun WalksScreen(onBack: () -> Unit, openBuses: () -> Unit) {
+fun WalksScreen(onBack: () -> Unit, openBuses: () -> Unit, openChallenges: () -> Unit = {}) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     val sendLocation = rememberSendLocation()
@@ -93,6 +93,9 @@ fun WalksScreen(onBack: () -> Unit, openBuses: () -> Unit) {
                 }
             }
         }
+
+        StepsCard()
+        BigButton("🔎 Seasonal challenges: what can I find?", color = Tiles.Garden, onClick = openChallenges)
 
         val stats = walkStats(log, today.year)
         InfoCard {

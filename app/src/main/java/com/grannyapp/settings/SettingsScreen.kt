@@ -58,6 +58,11 @@ fun SettingsScreen(onBack: () -> Unit) {
     var checking by remember { mutableStateOf(false) }
     var townDays by remember { mutableStateOf(prefs.townDaysText) }
     var claudeKey by remember { mutableStateOf(prefs.claudeApiKey) }
+    var videoName by remember { mutableStateOf(prefs.videoCallName) }
+    var videoApp by remember { mutableStateOf(prefs.videoCallApp) }
+    var okRemind by remember { mutableStateOf(prefs.okRemindAt) }
+    var okAlert by remember { mutableStateOf(prefs.okAlertAt) }
+    var stepGoal by remember { mutableStateOf(prefs.stepGoal) }
     val scope = rememberCoroutineScope()
 
     ScreenFrame("Family settings", "⚙️", onBack) {
@@ -85,6 +90,25 @@ fun SettingsScreen(onBack: () -> Unit) {
         OutlinedButton(onClick = { contacts.add(FamilyContact("", "")) }) {
             Text("➕ Add a person", style = MaterialTheme.typography.labelLarge)
         }
+
+        Text("Video call button", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Who the big Video call button on the home screen rings. For WhatsApp, save that person in her phone's " +
+                "contacts with the same number, and the call starts straight away.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        ChoiceRow(contacts.map { it.name }.filter { it.isNotBlank() }.map { it to it }, videoName.ifBlank { contacts.firstOrNull()?.name ?: "" }) { videoName = it }
+        ChoiceRow(listOf("WhatsApp" to com.grannyapp.family.VideoCall.WHATSAPP, "Google Meet" to com.grannyapp.family.VideoCall.MEET), videoApp) { videoApp = it }
+
+        Text("\"I'm OK today\"", style = MaterialTheme.typography.headlineSmall)
+        Text("When she taps it, every family number gets a text. If she hasn't tapped by…", style = MaterialTheme.typography.bodyMedium)
+        Text("…remind her on the phone at", style = MaterialTheme.typography.titleMedium)
+        ChoiceRow(listOf("Off" to -1, "9:30" to 570, "10:30" to 630, "11:30" to 690), okRemind) { okRemind = it }
+        Text("…text the family at", style = MaterialTheme.typography.titleMedium)
+        ChoiceRow(listOf("Never" to -1, "11am" to 660, "12 noon" to 720, "2pm" to 840), okAlert) { okAlert = it }
+
+        Text("Daily step goal (gentle)", style = MaterialTheme.typography.headlineSmall)
+        ChoiceRow(listOf("1,500" to 1500, "2,500" to 2500, "4,000" to 4000, "6,000" to 6000), stepGoal) { stepGoal = it }
 
         Text("Text size", style = MaterialTheme.typography.headlineSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -238,9 +262,33 @@ fun SettingsScreen(onBack: () -> Unit) {
             prefs.bodsApiKeyOverride = apiKey
             prefs.townDaysText = townDays
             prefs.claudeApiKey = claudeKey
+            prefs.videoCallName = videoName
+            prefs.videoCallApp = videoApp
+            prefs.okRemindAt = okRemind
+            prefs.okAlertAt = okAlert
+            prefs.stepGoal = stepGoal
+            com.grannyapp.care.OkToday.schedule(ctx)
             com.grannyapp.care.CareAlarms.reschedule(ctx)
             Toast.makeText(ctx, "Saved", Toast.LENGTH_SHORT).show()
             onBack()
+        }
+    }
+}
+
+/** A row of buttons to pick one option; the chosen one has a tick. */
+@Composable
+private fun <T> ChoiceRow(options: List<Pair<String, T>>, chosen: T, onPick: (T) -> Unit) {
+    if (options.isEmpty()) {
+        Text("Add a family member above first.", style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    options.chunked(4).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (label, value) ->
+                OutlinedButton(onClick = { onPick(value) }, modifier = Modifier.weight(1f)) {
+                    Text((if (value == chosen) "✓ " else "") + label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            }
         }
     }
 }
