@@ -18,6 +18,12 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- One-tap video call: finds the family member's WhatsApp video-call entry in her contacts. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Gentle daily step goal, from the phone's step counter. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Recipe box: "Set a 20 minute timer" in the Clock app. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <queries>
         <!-- Read it to me: the phone's text-to-speech voice. -->
@@ -27,11 +33,18 @@
         <!-- "What's this?" can hand a photo to Google Lens. -->
         <package android:name="com.google.ar.lens" />
         <package android:name="com.google.android.googlequicksearchbox" />
+        <!-- Video calls. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.google.android.apps.tachyon" />
+        <intent>
+            <action android:name="android.intent.action.SET_TIMER" />
+        </intent>
     </queries>
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -83,6 +96,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".care.OkReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".update.InstallResultReceiver"

@@ -38,6 +38,7 @@ fun FamilyScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val contacts = remember { Prefs(ctx).contacts }
     val sendLocation = rememberSendLocation()
+    val videoCall = rememberVideoCall()
 
     var pendingCall by remember { mutableStateOf<String?>(null) }
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -68,6 +69,7 @@ fun FamilyScreen(onBack: () -> Unit) {
             InfoCard {
                 Text(c.name, style = MaterialTheme.typography.headlineSmall)
                 BigButton("📞 Call ${c.name}", color = Tiles.Family) { call(c.phone) }
+                BigButton("📹 Video call ${c.name}", color = Tiles.Blue) { videoCall(c) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BigButton("💬 Text", Modifier.weight(1f)) { ctx.sendText(c.phone, "") }
                     BigButton("📍 Where I am", Modifier.weight(1f)) { sendLocation(c) }

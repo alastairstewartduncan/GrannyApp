@@ -47,6 +47,7 @@ import com.grannyapp.walks.WalksScreen
 enum class Screen(val parent: String = "Home") {
     Home, Bus, WhatsOn, Family, Walks, Photos, Settings, Garden, GardenPhotos("Garden"), RowCounter("Photos"),
     Care, Feed, Identify, Scam, Town, Sowing("Garden"),
+    LawnHealth("Garden"), Visitors("Garden"), Swap("Garden"), Challenges("Walks"), Recipes, Teaser,
 }
 
 class MainActivity : ComponentActivity() {
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
         NightlyWorker.schedule(this)
         CareAlarms.reschedule(this)
         com.grannyapp.family.FeedWorker.schedule(this)
+        com.grannyapp.care.OkToday.schedule(this)
         handle(intent)
         setContent {
             GrannyTheme { App(openRequest, sharedText) }
@@ -125,12 +127,20 @@ fun App(openRequest: MutableState<String?>, sharedText: MutableState<String?>) {
             Screen.Bus -> BusScreen(onBack = home)
             Screen.WhatsOn -> WhatsOnScreen(onBack = home, openBuses = { screen = Screen.Bus })
             Screen.Family -> FamilyScreen(onBack = home)
-            Screen.Walks -> WalksScreen(onBack = home, openBuses = { screen = Screen.Bus })
+            Screen.Walks -> WalksScreen(onBack = home, openBuses = { screen = Screen.Bus }, openChallenges = { screen = Screen.Challenges })
             Screen.Photos -> PhotoBookScreen(onBack = home, openRowCounter = { screen = Screen.RowCounter })
             Screen.Garden -> GardenScreen(
                 onBack = home, openPhotos = { screen = Screen.GardenPhotos },
                 openSowing = { screen = Screen.Sowing }, openIdentify = { screen = Screen.Identify },
+                openLawnHealth = { screen = Screen.LawnHealth }, openVisitors = { screen = Screen.Visitors },
+                openSwap = { screen = Screen.Swap },
             )
+            Screen.LawnHealth -> com.grannyapp.garden.LawnHealthScreen(onBack = up)
+            Screen.Visitors -> com.grannyapp.garden.VisitorsScreen(onBack = up)
+            Screen.Swap -> com.grannyapp.garden.SwapScreen(onBack = up)
+            Screen.Challenges -> com.grannyapp.walks.ChallengesScreen(onBack = up)
+            Screen.Recipes -> com.grannyapp.recipes.RecipeBoxScreen(onBack = home)
+            Screen.Teaser -> com.grannyapp.puzzles.TeaserScreen(onBack = home)
             Screen.Sowing -> SowingScreen(onBack = up)
             Screen.Care -> CareScreen(onBack = home)
             Screen.Feed -> FeedScreen(onBack = home)

@@ -161,6 +161,7 @@ class BootReceiver : BroadcastReceiver() {
             CareAlarms.reschedule(context)
             com.grannyapp.events.ReminderWorker.schedule(context)
             com.grannyapp.update.NightlyWorker.schedule(context)
+            com.grannyapp.care.OkToday.schedule(context)
         }
     }
 }

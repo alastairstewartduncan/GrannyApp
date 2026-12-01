@@ -33,6 +33,8 @@ import java.util.concurrent.TimeUnit
 class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val prefs = Prefs(applicationContext)
+        // Keep the step count up to date through the day.
+        runCatching { com.grannyapp.walks.Steps.readOnce(applicationContext) }
         if (LocalTime.now().hour < 17) return Result.success()
         val today = LocalDate.now().toString()
         if (prefs.lastReminderDate == today) return Result.success()

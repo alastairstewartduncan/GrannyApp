@@ -50,7 +50,10 @@ fun daysAgo(d: LocalDate, today: LocalDate): String = when (val n = ChronoUnit.D
 }
 
 @Composable
-fun GardenScreen(onBack: () -> Unit, openPhotos: () -> Unit, openSowing: () -> Unit = {}, openIdentify: () -> Unit = {}) {
+fun GardenScreen(
+    onBack: () -> Unit, openPhotos: () -> Unit, openSowing: () -> Unit = {}, openIdentify: () -> Unit = {},
+    openLawnHealth: () -> Unit = {}, openVisitors: () -> Unit = {}, openSwap: () -> Unit = {},
+) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     val today = remember { LocalDate.now() }
@@ -93,6 +96,8 @@ fun GardenScreen(onBack: () -> Unit, openPhotos: () -> Unit, openSowing: () -> U
         }
 
         w?.let { WeatherStrip(it) }
+
+        BigButton("📷 Lawn health log", color = Tiles.Garden, onClick = openLawnHealth)
 
         val lawn = LAWN_YEAR.first { it.month == month }
         InfoCard {
@@ -145,6 +150,8 @@ fun GardenScreen(onBack: () -> Unit, openPhotos: () -> Unit, openSowing: () -> U
         }
 
         BigButton("🌱 What to sow and plant", color = Tiles.Garden, onClick = openSowing)
+        BigButton("🐦 Garden visitors: who came to tea?", color = Tiles.Walks, onClick = openVisitors)
+        BigButton("🤝 Garden club swap board", color = Tiles.Amber, onClick = openSwap)
         BigButton("🔍 What's this plant or bird?", color = Tiles.Green, onClick = openIdentify)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton("📷 My garden photos", Modifier.weight(1f), color = Tiles.Photos, onClick = openPhotos)

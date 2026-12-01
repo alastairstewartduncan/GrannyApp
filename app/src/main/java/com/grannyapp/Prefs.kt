@@ -135,22 +135,124 @@ class Prefs(context: Context) {
         get() = sp.getStringSet("feed_seen", emptySet())!!.toSet()
         set(value) = sp.edit().putStringSet("feed_seen", value).apply()
 
+    // ---- Helpers for simple "one record per line" lists ----
+    private fun lines(key: String): List<String> =
+        (sp.getString(key, "") ?: "").split('\n').filter { it.isNotBlank() }
+    private fun setLines(key: String, value: List<String>) = sp.edit().putString(key, value.joinToString("\n")).apply()
+
+    // ---- Lawn health log ----
+    /** Monthly lawn checks, as LawnLog lines. */
+    var lawnChecks: List<String>
+        get() = lines("lawn_checks")
+        set(value) = setLines("lawn_checks", value)
+
+    /** Lawn jobs done, as "2026-04-12|feed" lines. */
+    var lawnTreatments: List<String>
+        get() = lines("lawn_treatments")
+        set(value) = setLines("lawn_treatments", value)
+
+    // ---- Garden visitors, as "2026-12-01|robin" lines (one per sighting) ----
+    var visitorLog: List<String>
+        get() = lines("visitor_log")
+        set(value) = setLines("visitor_log", value)
+
+    // ---- Seasonal walk challenges found, as "2026-04-20|bluebells" lines ----
+    var challengesFound: List<String>
+        get() = lines("challenges_found")
+        set(value) = setLines("challenges_found", value)
+
+    // ---- Steps ----
+    /** Gentle daily step goal, set by family. */
+    var stepGoal: Int
+        get() = sp.getInt("step_goal", 2500)
+        set(value) = sp.edit().putInt("step_goal", value).apply()
+
+    /** Step counter bookkeeping, see walks/Steps.kt. */
+    var stepState: String
+        get() = sp.getString("step_state", "") ?: ""
+        set(value) = sp.edit().putString("step_state", value).apply()
+
+    /** Steps on recent days, as "2026-12-01|3120" lines. */
+    var stepHistory: List<String>
+        get() = lines("step_history")
+        set(value) = setLines("step_history", value)
+
+    // ---- Recipe box: her own recipes as JSON ----
+    var recipesJson: String
+        get() = sp.getString("recipes", "[]") ?: "[]"
+        set(value) = sp.edit().putString("recipes", value).apply()
+
+    // ---- Daily brain teaser: dates she solved it ----
+    var teasersDone: Set<String>
+        get() = sp.getStringSet("teasers_done", emptySet())!!.toSet()
+        set(value) = sp.edit().putStringSet("teasers_done", value).apply()
+
+    // ---- Video call ----
+    /** Name of the family member the big Video call button rings. Blank means the first person. */
+    var videoCallName: String
+        get() = sp.getString("video_call_name", "") ?: ""
+        set(value) = sp.edit().putString("video_call_name", value).apply()
+
+    /** "whatsapp" or "meet". */
+    var videoCallApp: String
+        get() = sp.getString("video_call_app", "whatsapp") ?: "whatsapp"
+        set(value) = sp.edit().putString("video_call_app", value).apply()
+
+    // ---- "I'm OK today" ----
+    /** When she last tapped, as "2026-12-01|09:12". */
+    var okLast: String
+        get() = sp.getString("ok_last", "") ?: ""
+        set(value) = sp.edit().putString("ok_last", value).apply()
+
+    /** Minutes after midnight for the gentle "tap I'm OK" reminder (default 10:30). -1 means off. */
+    var okRemindAt: Int
+        get() = sp.getInt("ok_remind_at", 10 * 60 + 30)
+        set(value) = sp.edit().putInt("ok_remind_at", value).apply()
+
+    /** Minutes after midnight to text family if she hasn't tapped (-1 means never, the default). */
+    var okAlertAt: Int
+        get() = sp.getInt("ok_alert_at", -1)
+        set(value) = sp.edit().putInt("ok_alert_at", value).apply()
+
+    /** Dates the reminder and family alert went out, as "2026-12-01|remind" lines. */
+    var okNotified: List<String>
+        get() = lines("ok_notified")
+        set(value) = setLines("ok_notified", value.takeLast(10))
+
+    // ---- Garden club swap board ----
+    var swapJson: String
+        get() = sp.getString("swap", "[]") ?: "[]"
+        set(value) = sp.edit().putString("swap", value).apply()
+
+    /** Swaps done, as "2026-09-10|Jean|gave|got" lines. */
+    var swapLog: List<String>
+        get() = lines("swap_log")
+        set(value) = setLines("swap_log", value)
+
+    var gardenFriends: List<FamilyContact>
+        get() = contactsFrom(sp.getString("garden_friends", null))
+        set(value) = sp.edit().putString("garden_friends", contactsJson(value)).apply()
+
     var contacts: List<FamilyContact>
-        get() {
-            val raw = sp.getString("contacts", null) ?: return emptyList()
-            return try {
-                val arr = JSONArray(raw)
-                (0 until arr.length()).map { i ->
-                    val o = arr.getJSONObject(i)
-                    FamilyContact(o.optString("name"), o.optString("phone"))
-                }
-            } catch (e: Exception) {
-                emptyList()
+        get() = contactsFrom(sp.getString("contacts", null))
+        set(value) = sp.edit().putString("contacts", contactsJson(value)).apply()
+
+    private fun contactsFrom(raw: String?): List<FamilyContact> {
+        raw ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                FamilyContact(o.optString("name"), o.optString("phone"))
             }
+        } catch (e: Exception) {
+            emptyList()
         }
-        set(value) {
-            val arr = JSONArray()
-            value.forEach { arr.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
-            sp.edit().putString("contacts", arr.toString()).apply()
-        }
+    }
+
+    private fun contactsJson(value: List<FamilyContact>): String {
+        val arr = JSONArray()
+        value.forEach { arr.put(JSONObject().put("name", it.name).put("phone", it.phone)) }
+        return arr.toString()
+    }
 }
