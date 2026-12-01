@@ -50,7 +50,7 @@ fun daysAgo(d: LocalDate, today: LocalDate): String = when (val n = ChronoUnit.D
 }
 
 @Composable
-fun GardenScreen(onBack: () -> Unit, openPhotos: () -> Unit) {
+fun GardenScreen(onBack: () -> Unit, openPhotos: () -> Unit, openSowing: () -> Unit = {}, openIdentify: () -> Unit = {}) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     val today = remember { LocalDate.now() }
@@ -144,6 +144,8 @@ fun GardenScreen(onBack: () -> Unit, openPhotos: () -> Unit) {
             if (total > 0 && count == total) Text("🎉 All done for $monthName!", style = MaterialTheme.typography.titleMedium)
         }
 
+        BigButton("🌱 What to sow and plant", color = Tiles.Garden, onClick = openSowing)
+        BigButton("🔍 What's this plant or bird?", color = Tiles.Green, onClick = openIdentify)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton("📷 My garden photos", Modifier.weight(1f), color = Tiles.Photos, onClick = openPhotos)
         }

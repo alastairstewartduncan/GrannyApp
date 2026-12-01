@@ -5,8 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
-import android.os.Build
-import android.telephony.SmsManager
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -110,11 +108,7 @@ class WalkCheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
                 val family = prefs.contacts
                 if (family.isNotEmpty() && WalkCheckIn.canText(ctx)) {
                     val text = WalkCheckIn.overdueMessage(walk, WalkCheckIn.lastKnown(ctx))
-                    val sms: SmsManager = if (Build.VERSION.SDK_INT >= 31) ctx.getSystemService(SmsManager::class.java)
-                    else @Suppress("DEPRECATION") SmsManager.getDefault()
-                    family.forEach { c ->
-                        runCatching { sms.sendMultipartTextMessage(c.phone, null, sms.divideMessage(text), null, null) }
-                    }
+                    com.grannyapp.Sms.sendToAll(ctx, family, text)
                     LeaveByWorker.notify(ctx, "Family have been told", "Your family got a text because you hadn't checked in. Tap \"I'm back home\" when you're safe.", 1003)
                 } else {
                     LeaveByWorker.notify(ctx, "🥾 Please check in", "You haven't tapped \"I'm back home\" yet.", 1003)

@@ -16,6 +16,10 @@ data class Walk(
     val gettingThere: String,
     /** Rough miles, used for her walk log. */
     val miles: Double,
+    /** Big-print directions, one step per page. Family: please walk it and correct anything. */
+    val steps: List<String> = emptyList(),
+    /** How to get home by bus at the end, if there is a bus. */
+    val busHome: String? = null,
 )
 
 val LOCAL_WALKS = listOf(
@@ -29,6 +33,13 @@ val LOCAL_WALKS = listOf(
         lat = 53.8306, lon = -2.6006,
         miles = 1.5,
         gettingThere = "Start from home or the town centre bus stops.",
+        steps = listOf(
+            "Start in the middle of town on Berry Lane, by the shops.",
+            "Walk along Berry Lane at your own pace. There are benches and cafés if you want a rest.",
+            "Head for the park and do a gentle lap of the paths.",
+            "Come back to Berry Lane the way you came. Well done!",
+        ),
+        busHome = "You're in town, so the bus stops on Berry Lane are close by.",
     ),
     Walk(
         emoji = "💧",
@@ -40,6 +51,7 @@ val LOCAL_WALKS = listOf(
         lat = 53.8215, lon = -2.6270,
         miles = 2.0,
         gettingThere = "Close to the Preston road out of Longridge. Check the Buses screen for buses that way.",
+        busHome = "Buses towards Longridge run along the Preston road nearby. Press Buses to see the next one.",
     ),
     Walk(
         emoji = "⛰",
@@ -51,6 +63,16 @@ val LOCAL_WALKS = listOf(
         lat = 53.8440, lon = -2.5600,
         miles = 3.0,
         gettingThere = "No bus goes up the fell road, so a lift is best.",
+        steps = listOf(
+            "Start at Jeffrey Hill car park, on the road over the top of Longridge Fell. Wear boots: it can be wet.",
+            "Go through the gate onto the open fell and take the path uphill, heading east, away from Longridge.",
+            "Stop at the top of Jeffrey Hill and look back west for the view over Preston to the sea on a clear day.",
+            "Carry on east along the top of the ridge. The forest and the old stone wall stay close beside you the whole way.",
+            "After about a mile and a half you reach the trig point on Spire Hill, the very top of Longridge Fell.",
+            "Look north to the Bowland fells and Chipping, and east to Pendle Hill. Have a sit and a drink.",
+            "Come back the same way, keeping the wall and forest close by, back down to the car park.",
+        ),
+        busHome = "There's no bus from the fell. Ring family for a lift when you're back at the car park.",
     ),
     Walk(
         emoji = "⛪",
@@ -62,6 +84,7 @@ val LOCAL_WALKS = listOf(
         lat = 53.8836, lon = -2.5770,
         miles = 2.5,
         gettingThere = "Bus 5 runs between Longridge and Chipping. Check the Times button on the Buses screen.",
+        busHome = "Bus 5 goes from Chipping back to Longridge. Check the times before you set off: it isn't frequent.",
     ),
     Walk(
         emoji = "🏛",

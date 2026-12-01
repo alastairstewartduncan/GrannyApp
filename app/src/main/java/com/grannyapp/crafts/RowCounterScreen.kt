@@ -27,23 +27,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grannyapp.Prefs
 import com.grannyapp.ui.BigButton
+import com.grannyapp.ui.InfoCard
 import com.grannyapp.ui.ScreenFrame
 import com.grannyapp.ui.Tiles
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Counter(val name: String, val count: Int)
+/** A craft project: its row count, a note (pattern, wool, needle size) and whether it's finished. */
+data class Counter(val name: String, val count: Int, val note: String = "", val finished: String = "")
 
 private fun load(prefs: Prefs): List<Counter> = try {
     val a = JSONArray(prefs.rowCountersJson)
-    (0 until a.length()).map { a.getJSONObject(it).let { o -> Counter(o.optString("name"), o.optInt("count")) } }
+    (0 until a.length()).map { a.getJSONObject(it).let { o -> Counter(o.optString("name"), o.optInt("count"), o.optString("note"), o.optString("finished")) } }
 } catch (e: Exception) {
     emptyList()
 }
 
 private fun save(prefs: Prefs, list: List<Counter>) {
     val a = JSONArray()
-    list.forEach { a.put(JSONObject().put("name", it.name).put("count", it.count)) }
+    list.forEach { a.put(JSONObject().put("name", it.name).put("count", it.count).put("note", it.note).put("finished", it.finished)) }
     prefs.rowCountersJson = a.toString()
 }
 
@@ -63,26 +65,22 @@ fun RowCounterScreen(onBack: () -> Unit) {
         onDispose { view.keepScreenOn = false }
     }
 
-    fun update(c: Counter) {
-        counters = counters.toMutableList().also { it[current] = c }
+
+    // Always one project on the go: a fresh one appears when the last is finished.
+    val list = if (counters.none { it.finished.isBlank() }) counters + Counter("My project", 0) else counters
+    val idx = if (current in list.indices && list[current].finished.isBlank()) current else list.indexOfFirst { it.finished.isBlank() }
+    val c = list[idx]
+    fun update(changed: Counter) {
+        counters = list.toMutableList().also { it[idx] = changed }
+        current = idx
         save(prefs, counters)
     }
+    var editingNote by remember { mutableStateOf(false) }
+    var confirmFinish by remember { mutableStateOf(false) }
 
-    val c = counters[current.coerceIn(0, counters.lastIndex)]
-
-    ScreenFrame("Row counter", "🔢", onBack) {
-        if (counters.size > 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                counters.forEachIndexed { i, k ->
-                    if (i == current) BigButton(k.name, Modifier.weight(1f), color = Tiles.Photos) {}
-                    else OutlinedButton(onClick = { current = i }, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) {
-                        Text(k.name, style = MaterialTheme.typography.labelLarge, maxLines = 2)
-                    }
-                }
-            }
-        } else {
-            Text(c.name, style = MaterialTheme.typography.headlineSmall)
-        }
+    ScreenFrame("My crafts", "🧶", onBack) {
+        Text(c.name, style = MaterialTheme.typography.headlineSmall)
+        if (c.note.isNotBlank()) Text("📝 ${c.note}", style = MaterialTheme.typography.bodyLarge)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Row", style = MaterialTheme.typography.titleLarge)
             Text("${c.count}", fontSize = 120.sp, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
@@ -92,9 +90,57 @@ fun RowCounterScreen(onBack: () -> Unit) {
             BigButton("➖ Take one off", Modifier.weight(1f)) { if (c.count > 0) update(c.copy(count = c.count - 1)) }
             BigButton("↺ Start again", Modifier.weight(1f), color = Tiles.Red) { confirmReset = true }
         }
-        if (counters.size < 3) {
-            OutlinedButton(onClick = { naming = true }) { Text("➕ New project", style = MaterialTheme.typography.labelLarge) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = { editingNote = true }, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) {
+                Text("📝 Notes", style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(onClick = { confirmFinish = true }, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) {
+                Text("🎉 Finished!", style = MaterialTheme.typography.labelLarge)
+            }
         }
+
+        Text("My projects", style = MaterialTheme.typography.headlineSmall)
+        list.forEachIndexed { i, k ->
+            if (k.finished.isBlank() && i != idx) {
+                InfoCard {
+                    Text("🧶 ${k.name}", style = MaterialTheme.typography.titleLarge)
+                    Text("Row ${k.count}" + if (k.note.isNotBlank()) " · ${k.note}" else "", style = MaterialTheme.typography.bodyLarge)
+                    BigButton("Work on this one", color = Tiles.Photos) { current = i }
+                }
+            }
+        }
+        BigButton("➕ Start a new project", color = Tiles.Photos) { naming = true }
+        val done = list.filter { it.finished.isNotBlank() }
+        if (done.isNotEmpty()) {
+            Text("Finished 🎉", style = MaterialTheme.typography.headlineSmall)
+            done.reversed().forEach { k -> Text("✅ ${k.name} (${k.finished})", style = MaterialTheme.typography.bodyLarge) }
+        }
+    }
+
+    if (editingNote) {
+        var note by remember { mutableStateOf(c.note) }
+        AlertDialog(
+            onDismissRequest = { editingNote = false },
+            title = { Text("Notes for ${c.name}", style = MaterialTheme.typography.headlineSmall) },
+            text = { OutlinedTextField(value = note, onValueChange = { note = it }, minLines = 3, label = { Text("Pattern, wool, needle size…") }) },
+            confirmButton = { TextButton(onClick = { update(c.copy(note = note.trim())); editingNote = false }) { Text("Save", style = MaterialTheme.typography.labelLarge) } },
+            dismissButton = { TextButton(onClick = { editingNote = false }) { Text("Cancel", style = MaterialTheme.typography.labelLarge) } },
+        )
+    }
+
+    if (confirmFinish) {
+        AlertDialog(
+            onDismissRequest = { confirmFinish = false },
+            title = { Text("Is ${c.name} finished?", style = MaterialTheme.typography.headlineSmall) },
+            text = { Text("Well done! Why not take a photo of it for your crafts album.", style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = {
+                TextButton(onClick = {
+                    update(c.copy(finished = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.UK))))
+                    confirmFinish = false
+                }) { Text("Yes, finished", style = MaterialTheme.typography.labelLarge) }
+            },
+            dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text("Not yet", style = MaterialTheme.typography.labelLarge) } },
+        )
     }
 
     if (confirmReset) {
@@ -114,7 +160,7 @@ fun RowCounterScreen(onBack: () -> Unit) {
             text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("e.g. Blue scarf") }) },
             confirmButton = {
                 TextButton(onClick = {
-                    counters = counters + Counter(name.trim().ifBlank { "Project ${counters.size + 1}" }, 0)
+                    counters = list + Counter(name.trim().ifBlank { "Project ${list.size + 1}" }, 0)
                     save(prefs, counters)
                     current = counters.lastIndex
                     naming = false

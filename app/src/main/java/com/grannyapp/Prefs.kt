@@ -89,6 +89,52 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("asked_notifications", false)
         set(value) = sp.edit().putBoolean("asked_notifications", value).apply()
 
+    // ---- Tablets and appointments ----
+    var medicinesJson: String
+        get() = sp.getString("medicines", "[]") ?: "[]"
+        set(value) = sp.edit().putString("medicines", value).apply()
+
+    var appointmentsJson: String
+        get() = sp.getString("appointments", "[]") ?: "[]"
+        set(value) = sp.edit().putString("appointments", value).apply()
+
+    /** Doses ticked off, as "2026-12-01|medId|08:00". Old days are trimmed. */
+    var medsTaken: Set<String>
+        get() = sp.getStringSet("meds_taken", emptySet())!!.toSet()
+        set(value) = sp.edit().putStringSet("meds_taken", value).apply()
+
+    // ---- Bins ----
+    var binsJson: String
+        get() = sp.getString("bins", "") ?: ""
+        set(value) = sp.edit().putString("bins", value).apply()
+
+    var lastBinReminderDate: String
+        get() = sp.getString("last_bin_reminder", "") ?: ""
+        set(value) = sp.edit().putString("last_bin_reminder", value).apply()
+
+    // ---- Garden planting log, as "2026-10-12|Daffodils|note" lines ----
+    var plantedLog: List<String>
+        get() = (sp.getString("planted_log", "") ?: "").split('\n').filter { it.isNotBlank() }
+        set(value) = sp.edit().putString("planted_log", value.joinToString("\n")).apply()
+
+    // ---- Town ----
+    /** Regular town days typed by family, one per line: "Thursday: Market". */
+    var townDaysText: String
+        get() = sp.getString("town_days", "") ?: ""
+        set(value) = sp.edit().putString("town_days", value).apply()
+
+    // ---- Photo identifier ----
+    /** Claude API key for "What's this?". Blank means "use Google Lens instead". */
+    var claudeApiKey: String
+        get() = sp.getString("claude_api_key", "") ?: ""
+        set(value) = sp.edit().putString("claude_api_key", value.trim()).apply()
+
+    // ---- Family feed ----
+    /** Feed file names she has already seen, so new ones can be marked. */
+    var feedSeen: Set<String>
+        get() = sp.getStringSet("feed_seen", emptySet())!!.toSet()
+        set(value) = sp.edit().putStringSet("feed_seen", value).apply()
+
     var contacts: List<FamilyContact>
         get() {
             val raw = sp.getString("contacts", null) ?: return emptyList()

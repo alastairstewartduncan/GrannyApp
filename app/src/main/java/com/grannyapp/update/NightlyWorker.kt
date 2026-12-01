@@ -33,6 +33,9 @@ class NightlyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         }
         runCatching { WeatherRepo.load(ctx, force = true) }
         runCatching { StopRepository.refreshIfOlderThan(ctx, days = 7) }
+        runCatching { com.grannyapp.town.NewsRepo.load(ctx) }
+        runCatching { com.grannyapp.care.CareAlarms.reschedule(ctx) }
+        runCatching { com.grannyapp.family.FeedWorker.check(ctx) }
         Updater.checkAndInstall(ctx) // last, because a successful update restarts the app
         return Result.success()
     }

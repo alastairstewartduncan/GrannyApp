@@ -2,6 +2,9 @@ name: Android build
 
 on:
   push:
+    # Photos and messages for the family wall don't need a new app build.
+    paths-ignore:
+      - "family-feed/**"
   pull_request:
   workflow_dispatch:
 

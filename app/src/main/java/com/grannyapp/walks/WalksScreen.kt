@@ -64,6 +64,11 @@ fun WalksScreen(onBack: () -> Unit, openBuses: () -> Unit) {
     var choosingLength by remember { mutableStateOf(false) }
     var active by remember { mutableStateOf(WalkCheckIn.active(prefs)) }
     var log by remember { mutableStateOf(prefs.walkLog) }
+    var route by remember { mutableStateOf<Walk?>(null) }
+    route?.let { w ->
+        RouteScreen(w, onBack = { route = null }, openBuses = openBuses)
+        return
+    }
     val smsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     ScreenFrame("Walks", "🥾", onBack) {
@@ -122,6 +127,8 @@ fun WalksScreen(onBack: () -> Unit, openBuses: () -> Unit) {
                 Text("${w.distance} · ${w.terrain}", style = MaterialTheme.typography.titleMedium)
                 Text(w.about, style = MaterialTheme.typography.bodyLarge)
                 Text("Getting there: ${w.gettingThere}", style = MaterialTheme.typography.bodyMedium)
+                w.busHome?.let { Text("🚌 Home: $it", style = MaterialTheme.typography.bodyMedium) }
+                if (w.steps.isNotEmpty()) BigButton("🧭 Big-print directions", color = Tiles.Walks) { route = w }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BigButton("🗺 Map", Modifier.weight(1f), color = Tiles.Walks) { ctx.openMapAt(w.lat, w.lon, w.start) }
                     BigButton("🚌 Buses", Modifier.weight(1f), color = Tiles.Bus, onClick = openBuses)

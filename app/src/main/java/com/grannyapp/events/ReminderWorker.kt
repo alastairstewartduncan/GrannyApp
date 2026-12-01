@@ -44,6 +44,11 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         if (tomorrow.isNotEmpty()) showReminder(ctx, tomorrow)
         LeaveByWorker.schedule(ctx, diary.events, prefs.travelMinutes)
 
+        // Bins go out tonight?
+        com.grannyapp.bins.Bins.eveningLine(
+            com.grannyapp.bins.Bins.on(com.grannyapp.bins.Bins.fromJson(prefs.binsJson), LocalDate.now().plusDays(1))
+        )?.let { LeaveByWorker.notify(ctx, "🗑 Bin day tomorrow", it, 1004) }
+
         // Frost warning for the garden.
         runCatching { WeatherRepo.load(ctx) }.getOrNull()?.day(LocalDate.now().plusDays(1))?.let { d ->
             if (d.minC <= 1.0) {

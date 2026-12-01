@@ -40,6 +40,7 @@ import com.grannyapp.Prefs
 import com.grannyapp.ui.BigButton
 import com.grannyapp.ui.InfoCard
 import com.grannyapp.ui.ScreenFrame
+import com.grannyapp.bins.BinSettings
 
 /** Set-up for family. Reached by pressing and holding "Family settings" on the home screen. */
 @Composable
@@ -55,6 +56,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     var travel by remember { mutableStateOf(prefs.travelMinutes) }
     var updateNote by remember { mutableStateOf(prefs.lastUpdateNote) }
     var checking by remember { mutableStateOf(false) }
+    var townDays by remember { mutableStateOf(prefs.townDaysText) }
+    var claudeKey by remember { mutableStateOf(prefs.claudeApiKey) }
     val scope = rememberCoroutineScope()
 
     ScreenFrame("Family settings", "⚙️", onBack) {
@@ -133,6 +136,43 @@ fun SettingsScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
 
+        BinSettings()
+
+        Text("Market and town days", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "One per line, like \"Thursday: Market on Berry Lane\". They show on her Today card and the news screen.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedTextField(
+            value = townDays,
+            onValueChange = { townDays = it },
+            label = { Text("Town days") },
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text("\"What's this?\" photo identifier", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "With a Claude API key (from console.anthropic.com) the app names birds and plants itself and reads the answer out. " +
+                "Each photo costs a few pence. Without a key it offers Google Lens instead.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedTextField(
+            value = claudeKey,
+            onValueChange = { claudeKey = it },
+            label = { Text("Claude API key (optional)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text("Family wall", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "To send her photos, voice notes or messages, upload them to the family-feed folder of the app's GitHub repo. " +
+                "Name files like \"2026-12-01 Alastair - At the beach.jpg\". Messages are .txt files. " +
+                "The newest photo shows on her Today card.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
         Text("Live buses", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Live bus positions come from the government's Bus Open Data Service. Register free at " +
@@ -196,6 +236,9 @@ fun SettingsScreen(onBack: () -> Unit) {
             prefs.contacts = contacts.filter { it.phone.isNotBlank() }.map { it.copy(name = it.name.trim().ifBlank { it.phone.trim() }, phone = it.phone.trim()) }
             prefs.calendarUrl = calendar
             prefs.bodsApiKeyOverride = apiKey
+            prefs.townDaysText = townDays
+            prefs.claudeApiKey = claudeKey
+            com.grannyapp.care.CareAlarms.reschedule(ctx)
             Toast.makeText(ctx, "Saved", Toast.LENGTH_SHORT).show()
             onBack()
         }

@@ -41,6 +41,7 @@ class LeaveByWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             val now = LocalDateTime.now()
             val wm = WorkManager.getInstance(ctx)
             for (e in events) {
+                if (e.description == Diary.APPOINTMENT) continue // has its own spoken alarm
                 val leave = LeaveBy.time(e, travelMinutes) ?: continue
                 val at = leave.minusMinutes(WARN_MINUTES)
                 if (!at.isAfter(now) || at.isAfter(now.plusDays(2))) continue
